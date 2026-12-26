@@ -1,77 +1,85 @@
 import random as joshu
 import time
+from enum import IntEnum
+
+
+class Hand(IntEnum):
+    GU = 1
+    CHOKI = 2
+    PA = 3
+
+
+JANKEN: dict[str, int] = {
+    "グー": Hand.GU,
+    "チョキ": Hand.CHOKI,
+    "パー": Hand.PA,
+}
+EXIT_CODE = 9
+COMPUTER_WINS = 8
+DRAW_CODE = 7
+WIN_CODE = 1
+
+OUTCOME_MESSAGES = {
+    0: ("あいこです。", 3, DRAW_CODE),
+    2: ("あなたの勝ちです。", 1, WIN_CODE),
+    1: ("あなたの負けです。", 2, COMPUTER_WINS),
+}
+CONSOLATION_QUESTIONS = {
+    1: "負けたいですか？",
+    2: "勝ちたいですか？",
+    3: "あいこなんて面白くないですか？",
+}
+
+
 def sleep_exit() -> None:
-            time.sleep(1)
-            print("そ")
-            time.sleep(1)
-            print("れ")
-            time.sleep(1)
-            print("と")
-            time.sleep(1)
-            print("も")
-            time.sleep(0.2)
-            return None
+    """「それとも」を1文字ずつ表示する演出。"""
+    for character in "それとも":
+        time.sleep(1)
+        print(character)
+    time.sleep(0.2)
+
 
 def exit_game(flag: int = 1) -> None:
-        
-        if flag == 1:
-            print("あなたは悔しいですか？")
-            sleep_exit()
-            print("負けたいですか？")
-            print("それなら、もう一度挑戦してみましょう。")
-        if flag == 2:
-            print("あなたは悔しいですか？")
-            sleep_exit()
-            print("勝ちたいですか？")
-            print("それなら、もう一度挑戦してみましょう。")
-        if flag == 3:
-            print("あなたは悔しいですか？")
-            sleep_exit()
-            print("あいこなんて面白くないですか？")
-            print("それなら、もう一度挑戦してみましょう。")
+    """結果に合わせたメッセージを表示する。"""
+    question = CONSOLATION_QUESTIONS.get(flag)
+    if question is None:
+        return
 
-def janken_game(show_computer_hand: bool = False) -> None | int:
-    EXIT_CODE: int = 9
-    COMPUTER_WINS = 8
-    AIKO = 7
-    janken: dict[str, int] = {"グー": 1, "チョキ": 2, "パー": 3}
-    computer_hand: str
-    computer_value: int
-    computer_hand, computer_value = joshu.choice(list(janken.items()))
+    print("あなたは悔しいですか？")
+    sleep_exit()
+    print(question)
+    print("それなら、もう一度挑戦してみましょう。")
+
+
+def janken_game(show_computer_hand: bool = False) -> int | None:
+    """じゃんけんを1回行い、勝敗コードか終了コードを返す。"""
+    computer_hand, computer_value = joshu.choice(tuple(JANKEN.items()))
     if show_computer_hand:
         print(f"コンピュータの手は: {computer_hand}")
+
     print("只今より、じゃんけんを開始します。")
     print("1: グー, 2: チョキ, 3: パー")
     print("じゃんけんの手を入力してください。")
-    flag_game: int = 0
+
+    raw_input = input("あなたの手を選んでください（1-3）: ")
+    if raw_input.strip().lower() == "n":
+        return EXIT_CODE
+
     try:
-        user_input= (input("あなたの手を選んでください（1-3）: "))
-        if user_input.lower() == "n":
-            return EXIT_CODE
-        user_input = int(user_input)
-    except (ValueError):
+        user_value = int(raw_input.strip())
+    except ValueError:
         print("無効な入力です。1から3の数字を入力してください。")
         return None
-    if user_input not in janken.values():
+
+    if user_value not in JANKEN.values():
         print("無効な入力です。1から3の数字を入力してください。")
         return None
-    result: int = (user_input - computer_value) % 3
-    if result == 0:
-        print("あいこです。")
-        flag_game = 3
-    elif result == 2:
-        print("あなたの勝ちです。")
-        flag_game = 1
-    else:
-        print("あなたの負けです。")
-        flag_game = 2
-    exit_game(flag_game)
-    if flag_game == 1:
-         return 1
-    elif flag_game == 2:
-         return COMPUTER_WINS
-    elif flag_game == 3:
-         return AIKO
+
+    result = (user_value - computer_value) % len(Hand)
+    message, outcome_flag, return_code = OUTCOME_MESSAGES[result]
+    print(message)
+    exit_game(outcome_flag)
+    return return_code
 
 
 if __name__ == "__main__":
